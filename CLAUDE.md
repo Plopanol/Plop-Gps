@@ -223,3 +223,7 @@ These rules apply to all translation files: `data/strings/`, `data/categories*.t
 - prefer contour lines over elevation isolines.
 - prefer shown on the map over technical conditions like “without nearby bus stops”.
 - keep contributor credits out of store notes; they are better suited to a full changelog or news post.
+
+## Shared maintenance memory
+
+When a blocker prevents progress or verification, record it in `../_modele-projet/memory/` and update `../_modele-projet/memory/INDEX.md` using `../_modele-projet/skills/capitaliser-lecon/SKILL.md`, even while the blocker remains unresolved.
