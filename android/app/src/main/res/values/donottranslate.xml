@@ -50,6 +50,7 @@
   <string name="pref_keep_screen_on_navigation" translatable="false">KeepScreenOnNavigation</string>
   <string name="pref_gps_update_interval" translatable="false">GpsUpdateIntervalMs</string>
   <string name="pref_now_playing" translatable="false">NowPlaying</string>
+  <string name="pref_nav_street_and_next_turn" translatable="false">NavStreetAndNextTurn</string>
   <string name="pref_show_on_lock_screen" translatable="false">ShowOnLockScreen</string>
   <string name="pref_map_locale" translatable="false">MapLanguage</string>
 

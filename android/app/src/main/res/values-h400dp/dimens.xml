@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="free_drive_panel_bottom_margin">@dimen/map_buttons_bottom_margin</dimen>
+</resources>

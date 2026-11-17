@@ -37525,6 +37525,24 @@ es = Muestra en el mapa el título de la canción que reproduce otra aplicación
 fr = Affiche sur la carte le titre du morceau joué par une autre application.
 it = Mostra sulla mappa il titolo del brano riprodotto da un'altra app.
 
+[pref_nav_street_and_next_turn_title]
+comment = Preference to show the street name banner and the following maneuver arrow during navigation
+tags = android-app
+en = Show street name and next maneuver
+de = Straßenname und nächstes Manöver anzeigen
+es = Mostrar el nombre de la calle y la siguiente maniobra
+fr = Afficher le nom de la rue et la manœuvre suivante
+it = Mostra nome della via e manovra successiva
+
+[pref_nav_street_and_next_turn_summary]
+comment = Description in preferences
+tags = android-app
+en = Banner at the top of the screen and small arrow under the turn indicator.
+de = Banner oben auf dem Bildschirm und kleiner Pfeil unter der Abbiegeanzeige.
+es = Banner en la parte superior de la pantalla y pequeña flecha bajo el indicador de giro.
+fr = Bandeau en haut de l'écran et petite flèche sous l'indicateur de virage.
+it = Banner nella parte superiore dello schermo e piccola freccia sotto l'indicatore di svolta.
+
 [now_playing_permission_required]
 comment = Preference summary when notification access needed to read the playing track is not granted
 tags = android-app

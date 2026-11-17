@@ -115,14 +115,22 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
       final int startInset = isRtl ? safeDrawing.right : safeDrawing.left;
       mNextTurnContainer.setPaddingRelative(startInset, mNextTurnContainer.getPaddingTop(),
                                             mNextTurnContainer.getPaddingEnd(), mNextTurnContainer.getPaddingBottom());
+      final ViewGroup.MarginLayoutParams speedLimitLp = (ViewGroup.MarginLayoutParams) mSpeedLimit.getLayoutParams();
+      final int endInset = isRtl ? safeDrawing.left : safeDrawing.right;
+      speedLimitLp.setMarginEnd(endInset + dimen(v.getContext(), R.dimen.margin_half));
+      mSpeedLimit.setLayoutParams(speedLimitLp);
       return windowInsets;
     });
 
+    final int navMenuEndMargin = dimen(activity, R.dimen.nav_menu_end_margin);
+    // Not on the sheet itself: BottomSheetBehavior replaces the sheet's insets listener.
+    ViewCompat.setOnApplyWindowInsetsListener(mFrame.findViewById(R.id.nav_bottom_sheet_coordinator),
+                                              WindowInsetUtils.endMarginListener(navMenuEndMargin));
     ViewCompat.setOnApplyWindowInsetsListener(navigationBarBackground, (v, windowInsets) -> {
       final ViewGroup.LayoutParams lp = v.getLayoutParams();
       lp.height = windowInsets.getInsets(WindowInsetUtils.TYPE_SAFE_DRAWING).bottom;
       v.setLayoutParams(lp);
-      return windowInsets;
+      return WindowInsetUtils.endMarginListener(navMenuEndMargin).onApplyWindowInsets(v, windowInsets);
     });
 
     // navBottomSheet.getWidth() is 0 on the first inset dispatch (layout hasn't run yet),
@@ -138,22 +146,18 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     });
   }
 
-  // Height the search sheet must clear when expanded over the navigation top frame: the always
-  // shown street-name frame plus the taller of the turn/speed column or the lanes strip (the two
-  // overlap rather than stack, so take the max). The turn/speed column is only laid out below the
-  // street frame in portrait.
+  // Height the search sheet must clear when expanded over the navigation top frame: the street frame
+  // plus the tallest view laid out below it (they sit side by side rather than stack). The turn
+  // column is only laid out below the street frame in portrait.
   private int computeNavContentHeight()
   {
-    int turnAndSpeedHeight = 0;
-    if (mFrame.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT)
-    {
-      if (UiUtils.isVisible(mNextTurnContainer))
-        turnAndSpeedHeight += mNextTurnContainer.getHeight();
-      if (UiUtils.isVisible(mSpeedLimit))
-        turnAndSpeedHeight += mSpeedLimit.getHeight();
-    }
-    final int lanesHeight = UiUtils.isVisible(mLanesView) ? mLanesView.getHeight() : 0;
-    return mStreetFrame.getHeight() + Math.max(turnAndSpeedHeight, lanesHeight);
+    int belowStreetHeight = UiUtils.isVisible(mSpeedLimit) ? mSpeedLimit.getHeight() : 0;
+    if (UiUtils.isVisible(mLanesView))
+      belowStreetHeight = Math.max(belowStreetHeight, mLanesView.getHeight());
+    if (mFrame.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT
+        && UiUtils.isVisible(mNextTurnContainer))
+      belowStreetHeight = Math.max(belowStreetHeight, mNextTurnContainer.getHeight());
+    return mStreetFrame.getHeight() + belowStreetHeight;
   }
 
   private void updateVehicle(@NonNull RoutingInfo info)
@@ -161,7 +165,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum));
 
-    final boolean showNextNextTurn = info.hasNextNextTurn();
+    final boolean showNextNextTurn = info.hasNextNextTurn() && Config.isNavStreetAndNextTurnEnabled();
     UiUtils.showIf(showNextNextTurn, mNextNextTurnFrame);
     if (showNextNextTurn)
       mNextNextTurnImage.setImageResource(info.nextCarDirection.getTurnRes());
@@ -193,16 +197,15 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
   private void updateStreetView(@NonNull RoutingInfo info)
   {
-    boolean hasStreet = !TextUtils.isEmpty(info.nextStreet);
+    final boolean hasStreet = !TextUtils.isEmpty(info.nextStreet) && Config.isNavStreetAndNextTurnEnabled();
     // Sic: don't use UiUtils.showIf() here because View.GONE breaks layout
     // https://github.com/organicmaps/organicmaps/issues/3732
     UiUtils.visibleIf(hasStreet, mStreetFrame);
-    if (!TextUtils.isEmpty(info.nextStreet))
+    if (hasStreet)
       mNextStreet.setText(RoadShieldUtils.createStreetTextWithShields(info.nextStreet, info.nextStreetRoadShields,
                                                                       mNextStreet.getTextSize()));
-    int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
-    if (hasStreet)
-      margin += mStreetFrame.getHeight();
+    // Top-end buttons go below the speed limit, which sits under the street frame.
+    final int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding) + mSpeedLimit.getBottom();
     mMapButtonsViewModel.setTopButtonsMarginTop(margin);
   }
 

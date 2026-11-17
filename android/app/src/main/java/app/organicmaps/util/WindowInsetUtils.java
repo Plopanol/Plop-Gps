@@ -268,4 +268,20 @@ public final class WindowInsetUtils
       return windowInsets;
     }
   }
+
+  /// Sets the end margin to a base value plus the end-side system bar / cutout inset, so the view
+  /// keeps its distance from the map buttons, which are padded by the same insets.
+  @NonNull
+  public static OnApplyWindowInsetsListener endMarginListener(int baseMarginPx)
+  {
+    return (v, windowInsets) -> {
+      final Insets insets =
+          windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+      final boolean isRtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+      final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+      lp.setMarginEnd(baseMarginPx + (isRtl ? insets.left : insets.right));
+      v.setLayoutParams(lp);
+      return windowInsets;
+    };
+  }
 }

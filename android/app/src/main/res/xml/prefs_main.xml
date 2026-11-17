@@ -188,6 +188,13 @@
       android:title="@string/pref_map_auto_zoom"
       app:singleLineTitle="false"
       android:order="3" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_nav_street_and_next_turn"
+      android:title="@string/pref_nav_street_and_next_turn_title"
+      android:summary="@string/pref_nav_street_and_next_turn_summary"
+      app:singleLineTitle="false"
+      android:defaultValue="true"
+      android:order="3" />
     <Preference
       android:key="@string/pref_tts_screen"
       android:title="@string/pref_tts_enable_title"

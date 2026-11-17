@@ -44,6 +44,7 @@ public final class Config
   private static final String KEY_MISC_GPS_UPDATE_INTERVAL = "GpsUpdateIntervalMs";
   public static final int DEFAULT_GPS_UPDATE_INTERVAL_MS = 1000;
   private static final String KEY_MISC_NOW_PLAYING = "NowPlaying";
+  private static final String KEY_MISC_NAV_STREET_AND_NEXT_TURN = "NavStreetAndNextTurn";
 
   private static final String KEY_MISC_SHOW_ON_LOCK_SCREEN = "ShowOnLockScreen";
   private static final String KEY_MISC_AGPS_TIMESTAMP = "AGPSTimestamp";
@@ -237,6 +238,16 @@ public final class Config
   public static void setNowPlayingEnabled(boolean enabled)
   {
     setBool(KEY_MISC_NOW_PLAYING, enabled);
+  }
+
+  public static boolean isNavStreetAndNextTurnEnabled()
+  {
+    return getBool(KEY_MISC_NAV_STREET_AND_NEXT_TURN, true);
+  }
+
+  public static void setNavStreetAndNextTurnEnabled(boolean enabled)
+  {
+    setBool(KEY_MISC_NAV_STREET_AND_NEXT_TURN, enabled);
   }
 
   public static boolean isShowOnLockScreenEnabled()

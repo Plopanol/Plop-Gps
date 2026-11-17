@@ -8,28 +8,32 @@
 
   <include layout="@layout/layout_nav_top" />
 
+  <View
+    android:id="@+id/nav_bottom_sheet_background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#99000000"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone"
+    tools:visibility="visible" />
+
+  <!-- End margin (set with insets in NavigationController) keeps the my-position button uncovered. -->
   <androidx.coordinatorlayout.widget.CoordinatorLayout
     android:id="@+id/nav_bottom_sheet_coordinator"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <View
-      android:id="@+id/nav_bottom_sheet_background"
-      android:layout_width="match_parent"
-      android:layout_height="match_parent"
-      android:background="#99000000"
-      android:clickable="true"
-      android:focusable="true"
-      android:visibility="gone"
-      tools:visibility="visible" />
+    android:layout_height="match_parent"
+    android:layout_marginEnd="@dimen/nav_menu_end_margin">
 
     <FrameLayout
       android:id="@+id/nav_bottom_sheet"
       style="?attr/bottomSheetStyle"
       android:layout_width="@dimen/nav_menu_landscape_width"
       android:layout_height="wrap_content"
-      android:layout_gravity="start"
-      app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+      android:layout_gravity="end"
+      app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
+      app:marginLeftSystemWindowInsets="false"
+      app:marginRightSystemWindowInsets="false">
 
       <include layout="@layout/layout_nav_bottom" />
     </FrameLayout>
@@ -40,6 +44,7 @@
     android:id="@+id/nav_bottom_sheet_nav_bar"
     android:layout_width="0dp"
     android:layout_height="0dp"
-    android:layout_gravity="bottom|start"
+    android:layout_gravity="bottom|end"
+    android:layout_marginEnd="@dimen/nav_menu_end_margin"
     android:background="?cardBackground"/>
 </FrameLayout>

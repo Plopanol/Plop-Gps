@@ -82,6 +82,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initBookmarksBackupPrefsCallbacks();
     initScreenSleepEnabledPrefsCallbacks();
     initNowPlayingPrefsCallbacks();
+    initNavStreetAndNextTurnPrefsCallbacks();
     initShowOnLockScreenPrefsCallbacks();
     initNightNavigationPrefsCallbacks();
   }
@@ -643,6 +644,16 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     ((TwoStatePreference) navigationPref).setChecked(Config.isKeepScreenOnInNavigationEnabled());
     navigationPref.setOnPreferenceChangeListener((preference, newValue) -> {
       Config.setKeepScreenOnInNavigationEnabled((Boolean) newValue);
+      return true;
+    });
+  }
+
+  private void initNavStreetAndNextTurnPrefsCallbacks()
+  {
+    final Preference pref = getPreference(getString(R.string.pref_nav_street_and_next_turn));
+    ((TwoStatePreference) pref).setChecked(Config.isNavStreetAndNextTurnEnabled());
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      Config.setNavStreetAndNextTurnEnabled((Boolean) newValue);
       return true;
     });
   }
