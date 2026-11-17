@@ -804,6 +804,10 @@
     <string name="enable_now_playing">Show music playing</string>
     <!-- Description in preferences -->
     <string name="enable_now_playing_description">Shows on the map the title of the track played by another app.</string>
+    <!-- Preference to show the street name banner and the following maneuver arrow during navigation -->
+    <string name="pref_nav_street_and_next_turn_title">Show street name and next maneuver</string>
+    <!-- Description in preferences -->
+    <string name="pref_nav_street_and_next_turn_summary">Banner at the top of the screen and small arrow under the turn indicator.</string>
     <!-- Preference summary when notification access needed to read the playing track is not granted -->
     <string name="now_playing_permission_required">Notification access is required. Tap to grant it.</string>
     <!-- A preference title; keep short! -->

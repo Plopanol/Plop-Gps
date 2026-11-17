@@ -810,6 +810,10 @@
     <string name="enable_now_playing">Mostra la musica in riproduzione</string>
     <!-- Description in preferences -->
     <string name="enable_now_playing_description">Mostra sulla mappa il titolo del brano riprodotto da un\'altra app.</string>
+    <!-- Preference to show the street name banner and the following maneuver arrow during navigation -->
+    <string name="pref_nav_street_and_next_turn_title">Mostra nome della via e manovra successiva</string>
+    <!-- Description in preferences -->
+    <string name="pref_nav_street_and_next_turn_summary">Banner nella parte superiore dello schermo e piccola freccia sotto l\'indicatore di svolta.</string>
     <!-- Preference summary when notification access needed to read the playing track is not granted -->
     <string name="now_playing_permission_required">È necessario l\'accesso alle notifiche. Tocca per concederlo.</string>
     <!-- A preference title; keep short! -->
