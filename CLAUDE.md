@@ -226,4 +226,4 @@ These rules apply to all translation files: `data/strings/`, `data/categories*.t
 
 ## Shared maintenance memory
 
-When a blocker prevents progress or verification, record it in `../_modele-projet/memory/` and update `../_modele-projet/memory/INDEX.md` using `../_modele-projet/skills/capitaliser-lecon/SKILL.md`, even while the blocker remains unresolved.
+When a blocker prevents progress or verification, record it in `../_memoire/` and update `../_memoire/INDEX.md` using `../_modele-projet/skills/capitaliser-lecon/SKILL.md`, even while the blocker remains unresolved.
