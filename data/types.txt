@@ -529,7 +529,7 @@ mapswithme
 highway|path|expert
 *man_made|reservoir_covered
 *man_made|water_works
-mapswithme
+*aerialway|goods
 leisure|nature_reserve
 mapswithme
 mapswithme
@@ -1657,3 +1657,4 @@ amenity|recycling|container
 *natural|arch
 *railway|station|subway|suzhou
 *railway|subway_entrance|suzhou
+*organicapp|twm_border

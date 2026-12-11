@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.util.StringUtils;
+import app.organicmaps.sdk.widgets.speedlimit.Mode;
 import app.organicmaps.sdk.widgets.speedlimit.SpeedLimitView;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
@@ -78,7 +79,8 @@ public class FreeDriveSpeedController
 
     if (speedLimitMps > 0)
     {
-      mSpeedLimit.setSpeedLimit(StringUtils.nativeFormatSpeed(speedLimitMps), exceeded);
+      mSpeedLimit.setSpeedLimit(StringUtils.nativeFormatSpeed(speedLimitMps));
+      mSpeedLimit.setMode(exceeded ? Mode.Alert : Mode.Normal);
       UiUtils.show(mSpeedLimit);
     }
     else

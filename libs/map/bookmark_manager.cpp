@@ -7,6 +7,8 @@
 #include "map/user_mark.hpp"
 #include "map/user_mark_id_storage.hpp"
 
+#include "kml/serdes_common.hpp"
+
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/selection_shape.hpp"
 #include "drape_frontend/visual_params.hpp"
@@ -918,8 +920,8 @@ void BookmarkManager::SetElevationActivePoint(kml::TrackId const & trackId, doub
   SetTrackSelectionInfo({trackId, pt, targetDistance}, true /* notifyListeners */);
 
   m_drapeEngine.SafeCall(&df::DrapeEngine::SelectObject, df::SelectionShape::ESelectedObject::OBJECT_TRACK, pt,
-                         FeatureID(), false /* isAnim */, false /* isGeometrySelectionAllowed */,
-                         true /* isSelectionShapeVisible */);
+                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */,
+                         true /* keepInView */);
 }
 
 double BookmarkManager::GetElevationActivePoint(kml::TrackId const & trackId) const
@@ -1040,7 +1042,10 @@ void BookmarkManager::SetTrackSelectionMark(kml::TrackId trackId, m2::PointD con
 void BookmarkManager::DeleteTrackSelectionMark(kml::TrackId trackId)
 {
   if (trackId == m_selectedTrackId)
+  {
+    SetTrackHighlight(trackId, false);
     m_selectedTrackId = kml::kInvalidTrackId;
+  }
 
   auto const markId = GetTrackSelectionMarkId(trackId);
   if (markId != kml::kInvalidMarkId)
@@ -1082,11 +1087,33 @@ void BookmarkManager::SetTrackSelectionInfo(Track::TrackSelectionInfo const & tr
     m_elevationActivePointChanged(trackSelectionInfo.m_trackId, trackSelectionInfo.m_distFromBegM);
 }
 
+void BookmarkManager::SetTrackHighlight(kml::TrackId trackId, bool selected)
+{
+  Track * track = nullptr;
+  if (trackId == kml::kTempRelationTrackId)
+    track = m_tempRelationTrack.get();
+  else if (auto const it = m_tracks.find(trackId); it != m_tracks.end())
+    track = it->second.get();
+  CHECK(track != nullptr, (trackId));
+  if (track->IsSelected() == selected)
+    return;
+
+  track->SetSelected(selected);
+  // Normal creation notifications read the final selected state into the drape payload.
+  // Avoid a separate update for a line that may still be deleted before the session closes.
+  if (m_changesTracker.GetCreatedLineIds().contains(trackId))
+    return;
+  // Selection must recache geometry without modifying or saving the bookmark category.
+  m_drapeChangesTracker.OnUpdateLineForRendering(trackId, track->GetGroupId());
+}
+
 void BookmarkManager::OnTrackSelected(kml::TrackId trackId)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   auto es = GetEditSession();
+  if (m_selectedTrackId != trackId)
+    OnTrackDeselected();
   ResetTrackInfoMark(trackId);
 
   auto const markId = GetTrackSelectionMarkId(trackId);
@@ -1095,6 +1122,7 @@ void BookmarkManager::OnTrackSelected(kml::TrackId trackId)
   auto * trackSelectionMark = GetMarkForEdit<TrackSelectionMark>(markId);
   trackSelectionMark->SetIsVisible(false);
 
+  SetTrackHighlight(trackId, true);
   m_selectedTrackId = trackId;
 }
 
@@ -1111,49 +1139,37 @@ void BookmarkManager::OnTrackDeselected()
   auto * trackSelectionMark = GetMarkForEdit<TrackSelectionMark>(markId);
   trackSelectionMark->SetIsVisible(false);
 
+  SetTrackHighlight(m_selectedTrackId, false);
   m_selectedTrackId = kml::kInvalidTrackId;
 }
 
-kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName)
+kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName, size_t pointCount)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto & tracker = GpsTracker::Instance();
-  CHECK(!tracker.IsEmpty(), ("Track recording should be not be empty"));
+  ASSERT(!tracker.IsEnabled(), ());
+  ASSERT_GREATER_OR_EQUAL(pointCount, 2, ());
 
-  kml::MultiGeometry geometry;
-  geometry.m_lines.emplace_back();
-  geometry.m_timestamps.emplace_back();
-  auto & line = geometry.m_lines.back();
-  auto & timestamps = geometry.m_timestamps.back();
+  kml::TrackData trackData;
+  auto & line = trackData.m_geometry.m_lines.emplace_back();
+  auto & timestamps = trackData.m_geometry.m_timestamps.emplace_back();
 
-  auto const trackSize = tracker.Finalize();
-  line.reserve(trackSize);
-  timestamps.reserve(trackSize);
+  line.reserve(pointCount);
+  timestamps.reserve(pointCount);
 
-  tracker.ForEachTrackPoint([&line, &timestamps](location::GpsInfo const & pt, size_t id)
+  tracker.ForEachTrackPoint([&](location::GpsInfo const & pt, size_t)
   {
-    /// @todo pt.HasAltitude() ?
-    line.emplace_back(mercator::FromLatLon(pt.m_latitude, pt.m_longitude),
-                      static_cast<geometry::Altitude>(pt.m_altitude));
+    auto const altitude = pt.HasAltitude() ? kml::ToAltitude(pt.m_altitude) : geometry::kInvalidAltitude;
+    line.emplace_back(mercator::FromLatLon(pt.GetLatLon()), altitude);
     timestamps.emplace_back(static_cast<kml::MultiGeometry::TimeInt>(pt.m_timestamp));
     return true;
   });
-
-  kml::TrackData trackData;
-  trackData.m_geometry = std::move(geometry);
 
   if (trackName.empty())
     trackName = GenerateTrackRecordingName();
   kml::SetDefaultStr(trackData.m_name, trackName);
 
-  kml::ColorData colorData;
-  colorData.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  kml::TrackLayer layer;
-  layer.m_color = std::move(colorData);
-
-  std::vector<kml::TrackLayer> m_layers;
-  m_layers.emplace_back(layer);
-  trackData.m_layers = std::move(m_layers);
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
   trackData.m_timestamp = kml::TimestampClock::now();
 
   auto editSession = GetEditSession();
@@ -1188,26 +1204,21 @@ std::string BookmarkManager::GenerateSavedRouteName(std::string const & from, st
 }
 
 kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string const & from, std::string const & to,
-                                        std::vector<kml::TrackStopData> stops, std::string routerType)
+                                        std::vector<kml::TrackStopData> stops, std::string routerType,
+                                        kml::Properties properties)
 {
-  CHECK(!points.empty(), ("Route points should not be empty"));
+  CHECK_GREATER(points.size(), 1, ());
 
   kml::TrackData trackData;
   trackData.m_geometry.m_lines.push_back(std::move(points));
   trackData.m_geometry.m_timestamps.emplace_back();
   trackData.m_stops = std::move(stops);
   trackData.m_routerType = std::move(routerType);
+  trackData.m_properties = std::move(properties);
 
   kml::SetDefaultStr(trackData.m_name, GenerateSavedRouteName(from, to));
 
-  kml::ColorData colorData;
-  colorData.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  kml::TrackLayer layer;
-  layer.m_color = colorData;
-
-  std::vector<kml::TrackLayer> layers;
-  layers.emplace_back(layer);
-  trackData.m_layers = std::move(layers);
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
 
   trackData.m_timestamp = kml::TimestampClock::now();
 
@@ -1227,6 +1238,8 @@ kml::TrackId BookmarkManager::SetTempRelationTrack(kml::TrackData && trackData)
 
   trackData.m_id = kml::kTempRelationTrackId;
   m_tempRelationTrack = std::make_unique<Track>(std::move(trackData));
+  m_tempRelationTrack->Attach(UserMark::TRACK_SELECTION);
+  GetGroup(UserMark::TRACK_SELECTION)->AttachTrack(kml::kTempRelationTrackId);
   m_changesTracker.OnAddLine(kml::kTempRelationTrackId);
   return kml::kTempRelationTrackId;
 }
@@ -1240,6 +1253,7 @@ void BookmarkManager::ClearTempRelationTrack()
   if (!m_tempRelationTrack)
     return;
 
+  GetGroup(UserMark::TRACK_SELECTION)->DetachTrack(kml::kTempRelationTrackId);
   m_changesTracker.OnDeleteLine(kml::kTempRelationTrackId);
   m_tempRelationTrack.reset();
 
@@ -1662,7 +1676,10 @@ void BookmarkManager::ClearGroup(kml::MarkGroupId groupId)
     m_tracks.erase(trackId);
   }
   for (auto areaId : group->GetUserAreas())
+  {
+    m_changesTracker.OnDeleteArea(areaId);
     m_areas.erase(areaId);
+  }
   group->Clear();
 }
 
@@ -2327,14 +2344,6 @@ void BookmarkManager::ChangeTrackColor(kml::TrackId trackId, dp::Color color)
   track->SetColor(color);
 }
 
-void BookmarkManager::UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData)
-{
-  CHECK_THREAD_CHECKER(m_threadChecker, ());
-  // GetTrackForEdit() already marks the line dirty for re-rendering. Visibility is changed only
-  // via SetTrackVisibility(), so the selection mark needs no update here.
-  GetTrackForEdit(trackId)->SetData(trackData);
-}
-
 bool BookmarkManager::IsTrackEffectivelyVisible(kml::TrackId trackId) const
 {
   auto const * track = GetTrack(trackId);
@@ -2794,6 +2803,7 @@ void BookmarkManager::CreateCategories(KMLDataCollection && dataCollection, bool
     {
       area.m_id = ++m_lastAreaId;
       group->AttachArea(area.m_id);
+      m_changesTracker.OnAddArea(area.m_id);
       m_areas.emplace(area.m_id, std::move(area));
     }
     UpdateTrackMarksVisibility(groupId);
@@ -3149,6 +3159,16 @@ kml::TrackIdSet const & BookmarkManager::MarksChangesTracker::GetGroupLineIds(km
   return m_bmManager->GetTrackIds(groupId);
 }
 
+kml::AreaIdSet const & BookmarkManager::MarksChangesTracker::GetGroupAreaIds(kml::MarkGroupId groupId) const
+{
+  return m_bmManager->GetAreaIds(groupId);
+}
+
+kml::AreaData const * BookmarkManager::MarksChangesTracker::GetUserArea(kml::AreaId areaId) const
+{
+  return m_bmManager->GetArea(areaId);
+}
+
 df::UserPointMark const * BookmarkManager::MarksChangesTracker::GetUserPointMark(kml::MarkId markId) const
 {
   return m_bmManager->GetMark(markId);
@@ -3188,6 +3208,12 @@ void BookmarkManager::MarksChangesTracker::OnUpdateLine(kml::TrackId lineId)
 {
   if (m_createdLines.find(lineId) == m_createdLines.end())
     m_updatedLines.insert(lineId);
+}
+
+void BookmarkManager::MarksChangesTracker::OnUpdateLineForRendering(kml::TrackId lineId, kml::MarkGroupId groupId)
+{
+  OnUpdateLine(lineId);
+  OnUpdateGroup(groupId);
 }
 
 void BookmarkManager::MarksChangesTracker::InsertBookmark(kml::MarkId markId, kml::MarkGroupId catId,
@@ -3236,6 +3262,17 @@ void BookmarkManager::MarksChangesTracker::OnDeleteLine(kml::TrackId lineId)
     m_updatedLines.erase(lineId);
     m_removedLines.insert(lineId);
   }
+}
+
+void BookmarkManager::MarksChangesTracker::OnAddArea(kml::AreaId areaId)
+{
+  m_createdAreas.insert(areaId);
+}
+
+void BookmarkManager::MarksChangesTracker::OnDeleteArea(kml::AreaId areaId)
+{
+  if (m_createdAreas.erase(areaId) == 0)
+    m_removedAreas.insert(areaId);
 }
 
 void BookmarkManager::MarksChangesTracker::OnAddGroup(kml::MarkGroupId groupId)
@@ -3369,6 +3406,9 @@ void BookmarkManager::MarksChangesTracker::ResetChanges()
   m_removedLines.clear();
   m_updatedLines.clear();
 
+  m_createdAreas.clear();
+  m_removedAreas.clear();
+
   m_attachedBookmarks.clear();
   m_detachedBookmarks.clear();
 }
@@ -3413,6 +3453,12 @@ void BookmarkManager::MarksChangesTracker::AddChanges(MarksChangesTracker const 
 
   for (auto const lineId : changes.m_updatedLines)
     OnUpdateLine(lineId);
+
+  for (auto const areaId : changes.m_createdAreas)
+    OnAddArea(areaId);
+
+  for (auto const areaId : changes.m_removedAreas)
+    OnDeleteArea(areaId);
 
   for (auto const & attachedInfo : changes.m_attachedBookmarks)
     for (auto const markId : attachedInfo.second)
@@ -3601,11 +3647,6 @@ void BookmarkManager::EditSession::MoveBookmark(kml::MarkId bmID, kml::MarkGroup
 void BookmarkManager::EditSession::UpdateBookmark(kml::MarkId bmId, kml::BookmarkData const & bm)
 {
   return m_bmManager.UpdateBookmark(bmId, bm);
-}
-
-void BookmarkManager::EditSession::UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData)
-{
-  return m_bmManager.UpdateTrack(trackId, trackData);
 }
 
 void BookmarkManager::EditSession::ChangeTrackColor(kml::TrackId trackId, dp::Color color)

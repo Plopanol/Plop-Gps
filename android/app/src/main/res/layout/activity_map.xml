@@ -50,7 +50,6 @@
 
     <app.organicmaps.sdk.widgets.speedlimit.SpeedLimitView
       android:id="@+id/free_drive_speed_limit"
-      style="@style/MwmWidget.SpeedLimit"
       android:layout_width="60dp"
       android:layout_height="60dp"
       android:layout_alignParentTop="true"

@@ -7,6 +7,8 @@ final class ActionBarViewController: UIViewController {
   private(set) var downloadButton: ActionBarButton?
 
   var placePageData: PlacePageData!
+  var isTrackRouting = false
+
   var canAddStop = false
   var canReplaceStop = false
   var shouldAppendNewPoints = false
@@ -25,25 +27,27 @@ final class ActionBarViewController: UIViewController {
   // MARK: - Private methods
 
   private func configureButtons() {
-    if placePageData.isRoutePoint {
+    if placePageData.isRoutePoint, !isTrackRouting {
       visibleButtons.append(.routeRemoveStop)
-    } else if placePageData.roadType != .none {
+    } else if placePageData.roadType != .none, !isTrackRouting {
       let options = RoutingOptions(routerType: MWMRouter.type())
+      let avoidance: (RoutingAvoidance, ActionBarButtonType)
       switch placePageData.roadType {
       case .toll:
-        if options.supportedOptions.contains(.toll) {
-          visibleButtons.append(.avoidToll)
-        }
+        avoidance = (.toll, .avoidToll)
       case .ferry:
-        if options.supportedOptions.contains(.ferry) {
-          visibleButtons.append(.avoidFerry)
-        }
+        avoidance = (.ferry, .avoidFerry)
       case .dirty:
-        if options.supportedOptions.contains(.dirty) {
-          visibleButtons.append(.avoidDirty)
-        }
+        avoidance = (.dirty, .avoidDirty)
+      case .steps:
+        avoidance = (.steps, .avoidSteps)
+      case .difficultTrail:
+        avoidance = (.difficultTrail, .avoidDifficultTrails)
       default:
         fatalError()
+      }
+      if options.supportedOptions.contains(avoidance.0) {
+        visibleButtons.append(avoidance.1)
       }
     } else {
       configDefaultButtons()
@@ -54,7 +58,7 @@ final class ActionBarViewController: UIViewController {
 
   private func configDefaultButtons() {
     if let mapNodeAttributes = placePageData.mapNodeAttributes {
-      switch mapNodeAttributes.nodeStatus {
+      switch mapNodeAttributes.mapStatus {
       case .onDiskOutOfDate, .onDisk, .undefined:
         break
       case .downloading, .applying, .inQueue, .error, .notDownloaded, .partly:
@@ -79,6 +83,9 @@ final class ActionBarViewController: UIViewController {
       if canRouteToAndFrom {
         buttons.append(.routeTo)
       }
+      if placePageData.objectType == .track || placePageData.objectType == .relationTrack {
+        buttons.append(.routeAlongTrack)
+      }
       if placePageData.objectType == .track {
         buttons.append(.track)
       }
@@ -90,11 +97,17 @@ final class ActionBarViewController: UIViewController {
     }
 
     guard !buttons.isEmpty else { return }
-    let maxVisibleButtons = 5
-    if buttons.count > maxVisibleButtons {
-      visibleButtons.append(contentsOf: buttons.prefix(maxVisibleButtons - 1))
+    let buttonLimit = 5
+    let availableSlots = buttonLimit - visibleButtons.count
+    if buttons.count > availableSlots {
+      let visibleActionCount = availableSlots - 1
+      if let index = buttons.firstIndex(of: .routeAlongTrack), index >= visibleActionCount {
+        buttons.remove(at: index)
+        buttons.insert(.routeAlongTrack, at: visibleActionCount - 1)
+      }
+      visibleButtons.append(contentsOf: buttons.prefix(visibleActionCount))
       visibleButtons.append(.more)
-      additionalButtons.append(contentsOf: buttons.suffix(from: maxVisibleButtons - 1))
+      additionalButtons.append(contentsOf: buttons.suffix(from: visibleActionCount))
     } else {
       visibleButtons.append(contentsOf: buttons)
     }
@@ -102,7 +115,7 @@ final class ActionBarViewController: UIViewController {
 
   private func setupButtonsState() {
     // Download takes priority over routing actions.
-    let primaryButton: ActionBarButtonType? = [.download, .routeTo, .routeAddDestination, .routeReplaceStop]
+    let primaryButton: ActionBarButtonType? = [.download, .routeAlongTrack, .routeTo, .routeAddDestination, .routeReplaceStop]
       .first { visibleButtons.contains($0) }
     for buttonType in visibleButtons {
       let selected = isButtonSelected(buttonType)
@@ -114,7 +127,7 @@ final class ActionBarViewController: UIViewController {
       switch buttonType {
       case .download:
         downloadButton = button
-        updateDownloadButtonState(placePageData.mapNodeAttributes!.nodeStatus)
+        updateDownloadButton()
       default:
         break
       }
@@ -157,6 +170,8 @@ final class ActionBarViewController: UIViewController {
   // MARK: - Public methods
 
   func resetButtons() {
+    // Outlets are not connected before the view loads; viewDidLoad builds the buttons from current data.
+    guard isViewLoaded else { return }
     for arrangedSubview in stackView.arrangedSubviews {
       stackView.removeArrangedSubview(arrangedSubview)
       arrangedSubview.removeFromSuperview()
@@ -167,11 +182,24 @@ final class ActionBarViewController: UIViewController {
     configureButtons()
   }
 
-  func updateDownloadButtonState(_: MapNodeStatus) {
+  /// Every place page layout with this action bar has to follow the node status: the download button
+  /// disappears with the map's own download, and a tap on a stale one has nothing to do.
+  func updateMapNodeStatus() {
+    updateDownloadButton()
+    guard let mapNodeAttributes = placePageData.mapNodeAttributes else { return }
+    switch mapNodeAttributes.mapStatus {
+    case .onDisk, .onDiskOutOfDate, .undefined, .inQueue:
+      resetButtons()
+    default:
+      break
+    }
+  }
+
+  func updateDownloadButton() {
     guard let downloadButton = downloadButton, let mapNodeAttributes = placePageData.mapNodeAttributes else { return }
     switch mapNodeAttributes.nodeStatus {
     case .downloading:
-      downloadButton.mapDownloadProgress?.state = .progress
+      downloadButton.mapDownloadProgress?.progress = CGFloat(AppConstants.maxProgress * mapNodeAttributes.downloadingProgress)
     case .applying, .inQueue:
       downloadButton.mapDownloadProgress?.state = .spinner
     case .error:

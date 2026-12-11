@@ -10,30 +10,53 @@ on:
       - .claude/**
       - .gemini/**
       - '**/*.md'
+      # Store metadata is validated separately and is not a native build input.
+      - android/app/src/*/play/**
+      - iphone/metadata/**
   pull_request:
-    paths-ignore:
-      - .agents/**
-      - .claude/**
-      - .gemini/**
-      - .gitignore
-      - .github/**
-      - '!.github/workflows/build-cmake.yaml'  # Run check on self change
-      - '**/*.md'
-      - CONTRIBUTORS
-      - LICENSE
-      - NOTICE
-      - android/**
-      - iphone/**
-      - data/countries-strings/**
-      - data/organic_maps_emoji/**
-      - data/sound-strings/**
-      - data/strings/**
-      - docs/**
-      - packaging/**
-      - tools/**
-      - '!tools/windows/**'
-      - '!tools/python/test_server/**'
-      - xcode/**
+    paths:
+      - '**'
+      - '!.agents/**'
+      - '!.claude/**'
+      - '!.gemini/**'
+      - '!.gitignore'
+      - '!.github/**'
+      - '!CONTRIBUTORS'
+      - '!LICENSE'
+      - '!NOTICE'
+      - '!android/**'
+      - '!iphone/**'
+      - '!data/countries-strings/**'
+      - '!data/organic_maps_emoji/**'
+      - '!data/sound-strings/**'
+      - '!data/strings/sound.txt'
+      - '!data/strings/strings.txt'
+      - '!docs/**'
+      - '!packaging/**'
+      - '!tools/**'
+      - '!xcode/**'
+      - .github/workflows/build-cmake.yaml
+      # CMake tool targets, build helpers and test dependencies.
+      - tools/CMakeLists.txt
+      - tools/macdeployqtfix/macdeployqtfix.py
+      - tools/mwm_viewer/**
+      - tools/openlr/**
+      - tools/poly_borders/**
+      - tools/python/generate_styles_override.py
+      - tools/python/recalculate_geom_index.py
+      - tools/python/stylesheet/**
+      - tools/python/test_server/**
+      - tools/shaders_compiler/**
+      - tools/skin_generator/**
+      - tools/topography_generator/**
+      - tools/track_analyzing/**
+      - tools/track_generator/**
+      - tools/unix/version.sh
+      - tools/windows/**
+      # Git reports submodule updates as paths without a trailing slash.
+      - tools/kothic
+      - tools/python/twine
+      - '!**/*.md'
 
 # Cancels previous jobs if the same branch or PR was updated again.
 # Only cancel PR runs: master runs must finish to populate the shared ccache.
@@ -95,6 +118,10 @@ jobs:
       DEVELOPER_DIR: ${{ matrix.environment.developer-dir }}
       PRESET: ci${{ matrix.environment.cmake-preset-suffix || '' }}
       PRESET_DRAPE: ci-drape${{ matrix.environment.cmake-preset-suffix || '' }}
+      # Bump this pinned version to update Qt and its cache key together.
+      WINDOWS_QT_VERSION: '6.8.3'
+      WINDOWS_QT_ARCH: msvc2022_64
+      WINDOWS_QT_MODULES: qtpositioning
 
     steps:
       - name: Free disk space by removing .NET, Android and Haskell
@@ -144,13 +171,43 @@ jobs:
           brew install qt@6
           pip3 install tornado --break-system-packages
 
-      - name: Install Qt (Windows)
+      - name: Restore Qt (Windows)
         if: ${{ runner.os == 'Windows' }}
+        id: qt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: qt-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.WINDOWS_QT_VERSION }}-${{ env.WINDOWS_QT_ARCH }}-${{ env.WINDOWS_QT_MODULES }}
+
+      - name: Install Qt (Windows)
+        if: ${{ runner.os == 'Windows' && steps.qt-cache.outputs.cache-hit != 'true' }}
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.*'
-          modules: qtpositioning
-          cache: true
+          dir: ${{ runner.temp }}
+          version: ${{ env.WINDOWS_QT_VERSION }}
+          arch: win64_${{ env.WINDOWS_QT_ARCH }}
+          modules: ${{ env.WINDOWS_QT_MODULES }}
+          cache: false
+          set-env: false
+
+      - name: Configure Qt (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          qt_root="$(cygpath -m "$RUNNER_TEMP")/Qt/$WINDOWS_QT_VERSION/$WINDOWS_QT_ARCH"
+          test -f "$qt_root/bin/qmake.exe"
+          echo "$qt_root/bin" >> "$GITHUB_PATH"
+          echo "QT_PATH=$qt_root" >> "$GITHUB_ENV"
+
+      # The installer has no restore-only mode. Only Release on master saves here.
+      # Evicted caches are repopulated by master; PRs install Qt without saving.
+      - name: Save Qt (Windows)
+        if: >-
+          ${{ runner.os == 'Windows' && github.ref == 'refs/heads/master' &&
+              matrix.cmake-build-type == 'Release' && steps.qt-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: ${{ steps.qt-cache.outputs.cache-primary-key }}
 
       - name: Set up MSVC environment (Windows)
         if: ${{ runner.os == 'Windows' }}
@@ -239,6 +296,18 @@ jobs:
           else
             ctest --preset "$PRESET_DRAPE" --verbose
           fi
+
+      - name: Upload test failure diagnostics
+        if: ${{ failure() && matrix.environment.run-tests != 'OFF' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-failure-${{ matrix.environment.os }}-${{ matrix.environment.cc }}-${{ matrix.cmake-build-type }}-${{ github.run_attempt }}
+          path: |
+            build/test_writable/**/*-actual.png
+            build/test_writable/**/*-expected.png
+            build/test_writable/**/*-difference-mask.png
+          if-no-files-found: ignore
+          retention-days: 14
 
       # Reconfigure after the existing tests so they keep their development paths.
       - name: Build Windows direct staging variant

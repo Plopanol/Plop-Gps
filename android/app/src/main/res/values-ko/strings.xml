@@ -55,11 +55,11 @@
     <string name="disconnect_usb_cable">Organic Maps를 사용하려면 USB 케이블이나 삽입 메모리 카드를 분리하십시오</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">앱을 사용하려면 먼저 SD 카드/USB 저장소의 여유 공간을 확보하세요</string>
-    <string name="download_resources">시작하시기 전에 일반 세계 지도를 귀하의 장치로 다운로드하겠습니다.\n%s 데이터가 필요합니다。</string>
+    <string name="download_resources">앱을 사용하기 전에 기기에 세계 개요 지도를 다운로드해 주세요.\n저장 공간 %s가 필요합니다.</string>
     <string name="download_resources_continue">지도로 이동</string>
-    <string name="downloading_country_can_proceed">%s다운로드. 이제지도를 진행할 수 있습니다.</string>
-    <string name="download_country_ask">%s다운로드?</string>
-    <string name="update_country_ask">%s업데이트?</string>
+    <string name="downloading_country_can_proceed">%s 지도를 다운로드 중입니다. 이제 지도로 이동할 수 있습니다.</string>
+    <string name="download_country_ask">%s 지도를 다운로드하시겠습니까?</string>
+    <string name="update_country_ask">%s 지도를 업데이트하시겠습니까?</string>
     <!-- REMOVE THIS STRING AFTER REFACTORING -->
     <string name="pause">중지</string>
     <!-- REMOVE THIS STRING AFTER REFACTORING -->
@@ -421,8 +421,6 @@
     <string name="select_cuisine">요리 선택</string>
     <!-- login text field -->
     <string name="email_or_username">이메일 또는 사용자 이름</string>
-    <string name="editor_add_phone">전화 추가</string>
-    <string name="level">층</string>
     <!-- Building level -->
     <string name="level_value_generic">레벨: %s</string>
     <string name="downloader_delete_map_dialog">모든 지도의 변경 사항은 지도와 함께 삭제됩니다.</string>
@@ -571,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">이 이름은 이미 사용 중입니다.</string>
     <string name="bookmarks_error_message_list_name_already_taken">다른 이름을 선택하십시오.</string>
     <string name="please_wait">잠시만 기다려주십시오…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">전화 번호</string>
     <string name="profile">OpenStreetMap 프로필</string>
     <plurals name="bookmarks_detect_message">
@@ -653,6 +652,10 @@
     <string name="avoid_unpaved">비포장 도로 피하기</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">여객선 횡단길 피하기</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">어려운 등산로 피하기</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">계단 피하기</string>
     <string name="avoid_motorways">고속도로 피하기</string>
     <string name="unable_to_calc_alert_title">루트를 계산할 수 없습니다</string>
     <string name="unable_to_calc_alert_subtitle">아쉽게도 귀하가 정의한 옵션으로는 루트를 찾을 수가 없습니다. 설정을 바꾸신다음 다시 시도해주세요</string>
@@ -699,6 +702,8 @@
     <string name="moreyear_ago_sorttype">1년 그 이상 전</string>
     <string name="near_me_sorttype">나와 가까운 곳</string>
     <string name="others_sorttype">기타</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">경로 계획 실패</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">지금 닫힘</string>
     <string name="opens_tomorrow_at">내일 %s에 오픈</string>
@@ -732,9 +737,9 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">선택 해제</string>
     <string name="select_list">목록 선택</string>
-    <string name="button_layer_isolines">지형</string>
-    <string name="isolines_activation_error_dialog">지형 레이어를 활성화하고 사용하려면 해당 지역의 지도를 업데이트하거나 다운로드하십시오</string>
-    <string name="isolines_location_error_dialog">이 지역의 지형 레이어는 아직 사용할 수 없습니다</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D 지형</string>
+    <string name="isolines_location_error_dialog">이 지역을 업데이트하면 등고선을 볼 수 있습니다</string>
     <string name="elevation_profile_ascent">올라가기</string>
     <string name="elevation_profile_descent">내려가기</string>
     <string name="elevation_profile_min_elevation">최소 높이</string>
@@ -803,7 +808,7 @@
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">권한 부여</string>
     <!-- Outdoors/hiking map style (activity) name in the Styles and Layers dialog -->
-    <string name="button_layer_outdoor">하이킹</string>
+    <string name="button_layer_outdoor">아웃도어</string>
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">웹 브라우저를 사용할 수 없습니다.</string>
     <string name="volume">볼륨</string>
@@ -830,6 +835,10 @@
     <string name="outdoor_seating">야외 좌석</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">가장 정확한 내비게이션을 위해 휴대폰의 배터리 설정에서 절전 모드를 비활성화하는 것이 좋습니다.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">트랙 기록이 중단될 수 있습니다</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">화면이 꺼져 있을 때 트랙 기록이 중단되지 않도록 Organic Maps를 배터리 최적화 대상에서 제외해 주세요. Samsung 기기에서는 ‘절전 예외 앱’ 목록에 추가해 주세요.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">트랙 기록</string>
     <!-- Prompt for stopping a track recording. -->
@@ -907,6 +916,8 @@
     <string name="change_stop_along_route">경유지 변경</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">경유지 최대 개수에 도달했습니다</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">경로를 트랙으로 저장할 수 없습니다</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">지도를 이동하고 확대/축소하여 십자선을 원하는 위치에 배치하세요</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -929,4 +940,22 @@
     <string name="transit_type_train">기차</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">트램</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">유효한 층 번호를 입력하십시오</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">층 (1층은 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">길 안내</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">선택한 지점</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">구간 시작 지점</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">구간 종료 지점</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">트랙 시작점</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">트랙 도착점</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">이 방향으로는 남은 트랙이 없습니다. 다른 지점을 선택하세요.</string>
 </resources>

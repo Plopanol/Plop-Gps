@@ -9,6 +9,9 @@
     <string name="type.aerialway.cable_car">Žičara</string>
     <string name="type.aerialway.chair_lift">Žičara sa sjedalima</string>
     <string name="type.aerialway.drag_lift">Vučno dizalo</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teretna žičara</string>
+    <string name="type.aerialway.gondola">Gondola</string>
     <string name="type.aerialway.station">Stanica žičare</string>
     <string name="type.aeroway">Infrastruktura zračnog prostora</string>
     <string name="type.aeroway.aerodrome">Zračna luka</string>
@@ -82,7 +85,8 @@
     <string name="type.healthcare.laboratory">Medicinski laboratorij</string>
 
     <!-- SECTION: Types: Roads -->
-    <string name="type.highway.platform">Platforma</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.highway.platform">Peron</string>
 
     <!-- SECTION: Types: Historic -->
     <string name="type.man_made.ceremonial_gate">Ceremonijalna vrata</string>
@@ -111,7 +115,8 @@
     <string name="type.power.plant.hydro">Hidroelektrana</string>
     <string name="type.power.plant.solar">Solarna elektrana</string>
     <string name="type.power.plant.wind">Vjetroelektrana</string>
-    <string name="type.public_transport.platform">Platforma</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.public_transport.platform">Peron</string>
     <string name="type.railway">Željeznica</string>
     <string name="type.railway.disused.tunnel">Nekorišteni željeznički tunel</string>
     <string name="type.railway.rail">Željeznica</string>

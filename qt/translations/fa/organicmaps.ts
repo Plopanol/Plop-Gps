@@ -544,7 +544,7 @@
 <message id="road_warning_steps">
 <extracomment>Route warning shown on the map for this obstacle type.</extracomment>
 <source>Stairs</source>
-<translation>مسیر</translation>
+<translation>پله‌ها</translation>
 </message>
 <message id="road_warning_gate">
 <extracomment>Route warning shown on the map for this obstacle type.</extracomment>
@@ -678,9 +678,10 @@
 <source>Religious places</source>
 <translation>اماکن مقدس</translation>
 </message>
-<message id="button_layer_isolines">
-<source>Contour Lines</source>
-<translation>خط تراز</translation>
+<message id="button_layer_terrain">
+<extracomment>Layers menu: label of the 3D terrain layer button</extracomment>
+<source>3D Terrain</source>
+<translation>ناهمواری سه‌بعدی</translation>
 </message>
 <message id="change_map_locale">
 <extracomment>Current language of the map!</extracomment>

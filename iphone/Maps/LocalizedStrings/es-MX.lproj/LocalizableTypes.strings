@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleférico";
 "type.aerialway.chair_lift" = "Telesilla";
 "type.aerialway.drag_lift" = "Telesquí";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teleférico de mercancías";
 "type.aerialway.gondola" = "Telecabina";
 "type.aerialway.mixed_lift" = "Telecabina/telesilla";
 "type.aerialway.station" = "Estación de teleférico";
@@ -489,7 +492,9 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.pedestrian.tunnel" = "Túnel peatonal";
-"type.highway.platform" = "Plataforma";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.highway.platform" = "Andén";
 "type.highway.primary" = "Carretera principal";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
@@ -984,7 +989,9 @@
 "type.psurface.unpaved_bad" = "psurface-unpaved_bad";
 "type.psurface.unpaved_good" = "psurface-unpaved_good";
 "type.public_transport" = "Transporte público";
-"type.public_transport.platform" = "Plataforma";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.public_transport.platform" = "Andén";
 "type.railway" = "Vía férrea";
 "type.railway.abandoned" = "Vía férrea abandonada";
 "type.railway.abandoned.bridge" = "Puente ferroviario abandonado";

@@ -39,7 +39,7 @@
 <message id="zoom_to_country">
 <extracomment>View and button titles for accessibility</extracomment>
 <source>Show on the map</source>
-<translation>Паказаць на карце</translation>
+<translation>Паказаць на мапе</translation>
 </message>
 <message id="country_status_download_failed">
 <extracomment>Message to display at the center of the screen when the country download has failed</extracomment>
@@ -522,7 +522,7 @@
 <message id="routing_options_cycling">
 <extracomment>Cycling profile in routing options settings.</extracomment>
 <source>Cycling</source>
-<translation>Веласіпедам</translation>
+<translation>Роварам</translation>
 </message>
 <message id="routing_options_walking">
 <extracomment>Walking profile in routing options settings; also the label of a walking leg in transit route details.</extracomment>
@@ -678,9 +678,10 @@
 <source>Religious places</source>
 <translation>Святыя месцы</translation>
 </message>
-<message id="button_layer_isolines">
-<source>Contour Lines</source>
-<translation>Рэльеф</translation>
+<message id="button_layer_terrain">
+<extracomment>Layers menu: label of the 3D terrain layer button</extracomment>
+<source>3D Terrain</source>
+<translation>3D-рэльеф</translation>
 </message>
 <message id="change_map_locale">
 <extracomment>Current language of the map!</extracomment>

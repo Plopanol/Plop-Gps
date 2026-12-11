@@ -86,16 +86,17 @@ if (NOT WITH_SYSTEM_PROVIDED_3PARTY)
   endif()
 endif()
 
-add_subdirectory(BLAKE3/c)
+# BLAKE3 is a private static dependency; its development files are not installed.
+add_subdirectory(BLAKE3/c EXCLUDE_FROM_ALL)
 add_subdirectory(bsdiff-courgette)
 add_subdirectory(glaze)
 add_subdirectory(minizip)
 add_subdirectory(open-location-code)
+add_subdirectory(sperr)
 add_subdirectory(stb_image)
 add_subdirectory(succinct)
+add_subdirectory(sz3)
 
 add_subdirectory(vulkan_wrapper)
 
-if (PLATFORM_DESKTOP)
-  add_subdirectory(libtess2)
-endif()
+add_subdirectory(libtess2)

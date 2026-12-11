@@ -67,21 +67,13 @@ void RouteSegment::MergeLanes(RouteSegment & from)
 void RouteBase::SetRouteSegments(std::vector<RouteSegment> && routeSegments)
 {
   m_routeSegments = std::move(routeSegments);
-  m_haveAltitudes = true;
-  for (auto const & s : m_routeSegments)
-  {
-    if (s.GetJunction().GetAltitude() == geometry::kInvalidAltitude)
-    {
-      m_haveAltitudes = false;
-      break;
-    }
-  }
+  m_haveSegmentAltitudes = std::ranges::all_of(m_routeSegments, [](RouteSegment const & segment)
+  { return segment.GetJunction().GetAltitude() != geometry::kInvalidAltitude; });
 }
 
 RouteBase::SubrouteAttrs const & RouteBase::GetFirstNonEmptySubroute() const
 {
-  // Leading subroutes can be empty because PushPassedSubroutes() (index_router.cpp:140)
-  // emplaces a [0, 0) subroute per already-passed checkpoint.
+  // Passed checkpoints have empty subroutes and contribute no geometry.
   auto const it = std::find_if(m_subrouteAttrs.begin(), m_subrouteAttrs.end(),
                                [](SubrouteAttrs const & attrs) { return attrs.GetSize() != 0; });
   CHECK(it != m_subrouteAttrs.end(), ());
@@ -264,6 +256,12 @@ void RouteBase::GetAltitudes(geometry::Altitudes & altitudes) const
   ForEachPoint([&altitudes](geometry::PointWithAltitude const & p) { altitudes.push_back(p.GetAltitude()); });
 }
 
+bool RouteBase::HaveAltitudes() const
+{
+  return m_haveSegmentAltitudes && IsValid() &&
+         GetFirstNonEmptySubroute().GetStart().GetAltitude() != geometry::kInvalidAltitude;
+}
+
 traffic::SpeedGroup RouteBase::GetTraffic(size_t segmentIdx) const
 {
   CHECK_LESS(segmentIdx, m_routeSegments.size(), ());
@@ -356,8 +354,7 @@ double Route::GetMercatorDistanceFromBegin() const
   auto const & curIter = m_poly.GetCurrentIter();
   ASSERT_LESS(curIter.m_ind, m_routeSegments.size(), ());
 
-  double const distMerc = curIter.m_ind == 0 ? 0.0 : m_routeSegments[curIter.m_ind - 1].GetDistFromBeginningMerc();
-  return distMerc + m_poly.GetDistFromCurPointToRoutePointMerc();
+  return GetSegmentStartDistanceMerc(curIter.m_ind) + m_poly.GetDistFromCurPointToRoutePointMerc();
 }
 
 double Route::GetCurrentTimeToEndSec() const
@@ -611,10 +608,24 @@ void Route::GetCurrentDirectionPoint(m2::PointD & pt) const
 
 bool Route::MoveIterator(location::GpsInfo const & info)
 {
+  if (auto const entryDistance = GetTrackStartDistanceMeters())
+    return m_trackMatcher.Update(m_poly, info, m_routingSettings, *entryDistance);
+
   m2::RectD const rect = mercator::MetersToXY(
       info.m_longitude, info.m_latitude, std::max(m_routingSettings.m_matchingThresholdM, info.m_horizontalAccuracy));
-
   return m_poly.UpdateMatchingProjection(rect);
+}
+
+void Route::CopyTrackMatchingState(Route const & previous)
+{
+  ASSERT(IsTrack() && previous.IsTrack(), ());
+  // Track rebuilds keep the source geometry and change only the approach start.
+  ASSERT(std::equal(GetPoly().Begin() + 1, GetPoly().End(), previous.GetPoly().Begin() + 1, previous.GetPoly().End()),
+         ());
+  m_trackMatcher = previous.m_trackMatcher;
+  auto const iter = previous.GetCurrentIter();
+  if (iter.m_ind > 0)
+    m_poly.SetCurrentIter(iter);
 }
 
 double Route::GetPolySegAngle(size_t ind) const
@@ -666,6 +677,7 @@ bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMa
 
 bool Route::IsSubroutePassed(size_t subrouteIdx) const
 {
+  ASSERT(IsValid(), ());
   size_t const endSegmentIdx = GetSubrouteAttrs(subrouteIdx).GetEndSegmentIdx();
   // If all subroutes up to subrouteIdx are empty.
   if (endSegmentIdx == 0)
@@ -673,10 +685,21 @@ bool Route::IsSubroutePassed(size_t subrouteIdx) const
 
   size_t const segmentIdx = endSegmentIdx - 1;
   CHECK_LESS(segmentIdx, m_routeSegments.size(), ());
-  double const lengthMeters = m_routeSegments[segmentIdx].GetDistFromBeginningMeters();
   double const passedDistanceMeters = m_poly.GetDistanceFromStartMeters();
-  double const finishToleranceM =
-      segmentIdx == m_routeSegments.size() - 1 ? m_routingSettings.m_finishToleranceM : kOnEndToleranceM;
+  bool const isLast = segmentIdx + 1 == m_routeSegments.size();
+  double const finishToleranceM = isLast ? m_routingSettings.m_finishToleranceM : kOnEndToleranceM;
+  auto const trackStartDistance = GetTrackStartDistanceMeters();
+  if (trackStartDistance && isLast)
+  {
+    // Protect short loops from finishing at their first occurrence. Once confirmed
+    // source progress exceeds the finish tolerance, normal arrival tolerance
+    // also covers a dense final tail whose matching position can lag within GPS accuracy.
+    double const finalSegmentStartM = m_poly.GetLastNonZeroSegmentStartMeters();
+    double const distanceOnTrackM = passedDistanceMeters - *trackStartDistance;
+    if (passedDistanceMeters < finalSegmentStartM && distanceOnTrackM <= finishToleranceM)
+      return false;
+  }
+  double const lengthMeters = m_routeSegments[segmentIdx].GetDistFromBeginningMeters();
   return lengthMeters - passedDistanceMeters < finishToleranceM;
 }
 

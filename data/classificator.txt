@@ -8,6 +8,7 @@ world  +
         chair_lift  -
         drag_lift  -
         gondola  -
+        goods  -
         j-bar  -
         magic_carpet  -
         mixed_lift  -
@@ -855,6 +856,7 @@ world  +
         {}
     organicapp  +
         mwm_border  -
+        twm_border  -
         {}
     piste:type  +
         connection  -

@@ -1,6 +1,5 @@
 package app.organicmaps.settings;
 
-import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Build;
@@ -330,7 +329,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     {
       ((TwoStatePreference) pref).setChecked(Config.useGoogleServices());
       pref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-        @SuppressLint("MissingPermission")
         @Override
         public boolean onPreferenceChange(@NonNull Preference preference, Object newValue)
         {
@@ -340,11 +338,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
           if (oldVal != newVal)
           {
             Config.setUseGoogleService(newVal);
-            if (locationHelper.isActive())
-            {
-              locationHelper.stop();
-              locationHelper.start();
-            }
+            locationHelper.reloadProvider();
           }
           return true;
         }
@@ -607,7 +601,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final Preference pref = getPreference(getString(R.string.pref_storage));
     pref.setOnPreferenceClickListener(preference -> {
-      if (MapManager.nativeIsDownloading())
+      if (MapManager.isDownloading())
       {
         new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
             .setTitle(R.string.downloading_is_active)

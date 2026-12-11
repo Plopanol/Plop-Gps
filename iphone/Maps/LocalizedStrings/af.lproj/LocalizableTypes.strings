@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabelkar";
 "type.aerialway.chair_lift" = "Stoelhyser";
 "type.aerialway.drag_lift" = "Sleephyser";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Vragkabelbaan";
 "type.aerialway.gondola" = "Gondelbaan";
 "type.aerialway.mixed_lift" = "Gekombineerde kabelbaan";
 "type.aerialway.station" = "Kabelwegstasie";
@@ -489,7 +492,9 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.pedestrian.tunnel" = "Voetgangertonnel";
-"type.highway.platform" = "Platform";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.highway.platform" = "Instapplek";
 "type.highway.primary" = "Primêre pad";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
@@ -984,7 +989,9 @@
 "type.psurface.unpaved_bad" = "Ongeteer";
 "type.psurface.unpaved_good" = "Ongeteer";
 "type.public_transport" = "Openbare vervoer";
-"type.public_transport.platform" = "Platform";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.public_transport.platform" = "Instapplek";
 "type.railway" = "Spoorweg";
 "type.railway.abandoned" = "Verlate treinspoor";
 "type.railway.abandoned.bridge" = "Verlate treintonnel";

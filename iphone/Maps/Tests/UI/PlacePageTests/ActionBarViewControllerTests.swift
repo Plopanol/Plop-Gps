@@ -19,16 +19,16 @@ final class ActionBarViewControllerTests: XCTestCase {
     let cases: [(PlacePageObjectType, RouteState, [ActionBarButtonType])] = [
       (.POI, fullReplacing, [.routeReplaceStop, .bookmark]),
       (.bookmark, fullReplacing, [.routeReplaceStop, .bookmark]),
-      (.track, fullReplacing, [.routeReplaceStop, .bookmark, .track]),
-      (.relationTrack, fullReplacing, [.routeReplaceStop, .bookmark]),
-      (.track, spareReplacing, [.routeReplaceStop, .bookmark, .track]),
-      (.relationTrack, spareReplacing, [.routeReplaceStop, .bookmark]),
+      (.track, fullReplacing, [.routeReplaceStop, .bookmark, .routeAlongTrack, .track]),
+      (.relationTrack, fullReplacing, [.routeReplaceStop, .bookmark, .routeAlongTrack]),
+      (.track, spareReplacing, [.routeReplaceStop, .bookmark, .routeAlongTrack, .track]),
+      (.relationTrack, spareReplacing, [.routeReplaceStop, .bookmark, .routeAlongTrack]),
       (.POI, spare, [.routeFrom, .routeAddStop, .bookmark, .routeTo]),
-      (.track, spareAppending, [.routeAddDestination, .bookmark, .track]),
+      (.track, spareAppending, [.routeAddDestination, .bookmark, .routeAlongTrack, .track]),
       (.POI, full, [.routeFrom, .bookmark, .routeTo]),
-      (.track, full, [.routeFrom, .bookmark, .routeTo, .track]),
+      (.track, full, [.routeFrom, .bookmark, .routeTo, .routeAlongTrack, .track]),
       (.bookmark, appendingWithoutRoute, [.routeAddDestination, .bookmark]),
-      (.relationTrack, appendingWithoutRoute, [.routeAddDestination, .bookmark]),
+      (.relationTrack, appendingWithoutRoute, [.routeAddDestination, .bookmark, .routeAlongTrack]),
       (.trackRecording, spareReplacing, [.deleteTrackRecording, .saveTrackRecording]),
     ]
 
@@ -66,11 +66,49 @@ final class ActionBarViewControllerTests: XCTestCase {
     try assertColors(actionBar, primary: .download)
 
     attributes.status = .onDisk
-    // The common place page layout rebuilds the buttons when the download completes.
-    actionBar.updateDownloadButtonState(.onDisk)
-    actionBar.resetButtons()
+    // The place page layouts rebuild the buttons when the download completes.
+    actionBar.updateMapNodeStatus()
     XCTAssertNil(actionBar.downloadButton)
     try assertColors(actionBar, primary: .routeTo)
+  }
+
+  func test_GivenInstalledMap_WhenTerrainDownloads_ThenPrimaryActionStaysRouteTo() throws {
+    let data = PlacePageDataStub(objectType: .POI)
+    let attributes = MapNodeAttributesStub()
+    attributes.status = .downloading
+    attributes.stubMapStatus = .onDisk
+    data.stubMapNodeAttributes = attributes
+    let actionBar = makeActionBar(data: data)
+    XCTAssertNil(actionBar.downloadButton)
+    try assertColors(actionBar, primary: .routeTo)
+  }
+
+  func test_GivenMapStatusUpdateBeforeViewLoads_WhenButtonsReset_ThenUsesLatestStatusOnLoad() {
+    let cases: [(MapNodeStatus, [ActionBarButtonType])] = [
+      (.inQueue, [.download, .routeFrom, .bookmark, .routeTo]),
+      (.onDisk, [.routeFrom, .bookmark, .routeTo]),
+    ]
+    for (status, expectedButtons) in cases {
+      let data = PlacePageDataStub(objectType: .POI)
+      let attributes = MapNodeAttributesStub()
+      data.stubMapNodeAttributes = attributes
+      let actionBar = makeActionBar(data: data, loadView: false)
+      XCTAssertFalse(actionBar.isViewLoaded)
+
+      attributes.status = status
+      actionBar.resetButtons()
+      XCTAssertFalse(actionBar.isViewLoaded)
+
+      actionBar.loadViewIfNeeded()
+      XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type }, expectedButtons)
+      XCTAssertEqual(actionBar.downloadButton != nil, expectedButtons.contains(.download))
+      if status == .inQueue {
+        let settled = expectation(description: "Apply queued download state")
+        DispatchQueue.main.async { settled.fulfill() }
+        wait(for: [settled], timeout: 2)
+        XCTAssertEqual(actionBar.downloadButton?.mapDownloadProgress?.state, .spinner)
+      }
+    }
   }
 
   func test_GivenOldHighlightPreference_WhenConfigured_ThenRouteToIsBlue() throws {
@@ -102,6 +140,61 @@ final class ActionBarViewControllerTests: XCTestCase {
 
   func test_GivenTrackRecording_WhenConfigured_ThenDeleteIconAndTitleAreRed() throws {
     try assertColors(makeActionBar(data: PlacePageDataStub(objectType: .trackRecording)), primary: nil)
+  }
+
+  func test_AvoidanceActionsMatchTheWarningAndRoutingProfile() {
+    let previousType = MWMRouter.type()
+    defer { MWMRouter.setType(previousType) }
+    let cases: [(PlacePageRoadType, ActionBarButtonType, [MWMRouterType], String, String)] = [
+      (.steps, .avoidSteps, [.bicycle, .pedestrian], "avoid_steps", "ic_avoid_steps"),
+      (.difficultTrail, .avoidDifficultTrails, [.pedestrian], "avoid_difficult_trails", "ic_avoid_difficult_trails"),
+    ]
+    for (warning, button, supported, title, icon) in cases {
+      let data = PlacePageDataStub(objectType: .POI)
+      data.stubRoadType = warning
+      for profile in [MWMRouterType.vehicle, .bicycle, .pedestrian, .publicTransport, .ruler] {
+        MWMRouter.setType(profile)
+        let actionBar = makeActionBar(data: data)
+        let expected = supported.contains(profile) ? [button] : []
+        XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type }, expected)
+      }
+      XCTAssertEqual(titleForButton(button, false), L(title))
+      XCTAssertNotNil(UIImage(named: icon))
+    }
+  }
+
+  func testRelationTrackOffersNavigateWithoutDelete() throws {
+    let actionBar = makeActionBar(data: PlacePageDataStub(objectType: .relationTrack))
+    XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type },
+                   [.routeFrom, .bookmark, .routeTo, .routeAlongTrack])
+    try assertColors(actionBar, primary: .routeAlongTrack)
+  }
+
+  func testNavigateTrackIsAlwaysAvailableForTracks() throws {
+    let actionBar = makeActionBar(data: PlacePageDataStub(objectType: .track))
+    XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type },
+                   [.routeFrom, .bookmark, .routeTo, .routeAlongTrack, .track])
+    try assertColors(actionBar, primary: .routeAlongTrack)
+    let navigate = try XCTUnwrap(actionBar.stackView.arrangedSubviews.compactMap { $0 as? ActionBarButton }.first { $0.type == .routeAlongTrack })
+    XCTAssertEqual(iconButton(in: navigate)?.image(for: .normal), UIImage(named: "ic_navigate_track"))
+  }
+
+  func testDownloadRetainsPriorityAndOverflowWhenNavigateTrackIsAvailable() throws {
+    for isTrackRouting in [false, true] {
+      let data = PlacePageDataStub(objectType: .track)
+      data.stubMapNodeAttributes = MapNodeAttributesStub()
+      let actionBar = makeActionBar(data: data)
+      actionBar.isTrackRouting = isTrackRouting
+      actionBar.resetButtons()
+      XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type },
+                     [.download, .routeFrom, .bookmark, .routeAlongTrack, .more])
+      try assertColors(actionBar, primary: .download)
+      (data.stubMapNodeAttributes as? MapNodeAttributesStub)?.status = .onDisk
+      actionBar.resetButtons()
+      XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type },
+                     [.routeFrom, .bookmark, .routeTo, .routeAlongTrack, .track])
+      try assertColors(actionBar, primary: .routeAlongTrack)
+    }
   }
 
   private func assertColors(_ actionBar: ActionBarViewController, primary: ActionBarButtonType?,
@@ -147,7 +240,8 @@ final class ActionBarViewControllerTests: XCTestCase {
     return (view as? UIButton).flatMap { $0.image(for: .normal) == nil ? nil : $0 }
   }
 
-  private func makeActionBar(data: PlacePageDataStub, routeState: RouteState = RouteState()) -> ActionBarViewController {
+  private func makeActionBar(data: PlacePageDataStub, routeState: RouteState = RouteState(),
+                             loadView: Bool = true) -> ActionBarViewController {
     if !StyleManager.shared.hasTheme() {
       StyleManager.shared.setTheme(MainTheme())
     }
@@ -156,7 +250,9 @@ final class ActionBarViewControllerTests: XCTestCase {
     actionBar.canAddStop = routeState.canAddStop
     actionBar.canReplaceStop = routeState.canReplaceStop
     actionBar.shouldAppendNewPoints = routeState.shouldAppendNewPoints
-    actionBar.loadViewIfNeeded()
+    if loadView {
+      actionBar.loadViewIfNeeded()
+    }
     return actionBar
   }
 
@@ -169,6 +265,7 @@ final class ActionBarViewControllerTests: XCTestCase {
 private final class PlacePageDataStub: PlacePageData {
   var stubMapNodeAttributes: MapNodeAttributes?
   var stubBookmarkData: PlacePageBookmarkData?
+  var stubRoadType: PlacePageRoadType = .none
   private let stubObjectType: PlacePageObjectType
 
   init(objectType: PlacePageObjectType) {
@@ -179,9 +276,12 @@ private final class PlacePageDataStub: PlacePageData {
   override var mapNodeAttributes: MapNodeAttributes? { stubMapNodeAttributes }
   override var bookmarkData: PlacePageBookmarkData? { stubBookmarkData }
   override var objectType: PlacePageObjectType { stubObjectType }
+  override var roadType: PlacePageRoadType { stubRoadType }
 }
 
 private final class MapNodeAttributesStub: MapNodeAttributes {
   var status: MapNodeStatus = .notDownloaded
+  var stubMapStatus: MapNodeStatus?
   override var nodeStatus: MapNodeStatus { status }
+  override var mapStatus: MapNodeStatus { stubMapStatus ?? status }
 }

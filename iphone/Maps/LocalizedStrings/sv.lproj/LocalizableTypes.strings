@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabinbana";
 "type.aerialway.chair_lift" = "Stollift";
 "type.aerialway.drag_lift" = "Släplift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Transportlinbana";
 "type.aerialway.gondola" = "Gondolbana";
 "type.aerialway.mixed_lift" = "Telemixlift";
 "type.aerialway.station" = "Linbanestation";
@@ -489,7 +492,9 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.pedestrian.tunnel" = "Gångtunnel";
-"type.highway.platform" = "Perrong";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.highway.platform" = "Påstigningsplats";
 "type.highway.primary" = "Primärväg";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
@@ -984,7 +989,9 @@
 "type.psurface.unpaved_bad" = "psurface-unpaved_bad";
 "type.psurface.unpaved_good" = "psurface-unpaved_good";
 "type.public_transport" = "Kollektivtrafik";
-"type.public_transport.platform" = "Perrong";
+
+/* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
+"type.public_transport.platform" = "Påstigningsplats";
 "type.railway" = "Järnväg";
 "type.railway.abandoned" = "Nedlagd järnväg";
 "type.railway.abandoned.bridge" = "Nedlagd järnvägsbro";

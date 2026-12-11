@@ -4,7 +4,6 @@
 
 #include "drape/gl_functions.hpp"
 
-#include <bit>
 #include <memory>
 
 namespace qt
@@ -27,10 +26,18 @@ void QtRenderOGLContext::Present()
   GLFunctions::glFinish();
 
   std::lock_guard<std::mutex> lock(m_frameMutex);
-  if (!m_backFrame.m_buffer)
+  if (!m_backFrame)
     return;
   std::swap(m_frontFrame, m_backFrame);
   m_frameUpdated = true;
+  if (m_onPresent)
+    m_onPresent();
+}
+
+void QtRenderOGLContext::SetPresentListener(std::function<void()> fn)
+{
+  std::lock_guard<std::mutex> lock(m_frameMutex);
+  m_onPresent = std::move(fn);
 }
 
 void QtRenderOGLContext::MakeCurrent()
@@ -52,8 +59,8 @@ void QtRenderOGLContext::SetFramebuffer(ref_ptr<dp::BaseFramebuffer> framebuffer
   else
   {
     PrepareBackFrame();
-    if (m_backFrame.m_buffer)
-      m_backFrame.m_buffer->bind();
+    if (m_backFrame)
+      m_backFrame->bind();
   }
 }
 
@@ -62,69 +69,44 @@ void QtRenderOGLContext::Resize(uint32_t w, uint32_t h)
   CHECK(m_isContextAvailable, ());
   ASSERT(QOpenGLContext::currentContext() == m_ctx.get(), ());
 
-  auto const nw = static_cast<int>(std::bit_ceil(w));
-  auto const nh = static_cast<int>(std::bit_ceil(h));
-
-  if (nw > m_width || nh > m_height)
-  {
-    m_width = nw;
-    m_height = nh;
-  }
-  m_frameRect = QRectF(0.0, 0.0, w / static_cast<float>(m_width), h / static_cast<float>(m_height));
+  m_size = QSize(static_cast<int>(w), static_cast<int>(h));
 }
 
 void QtRenderOGLContext::PrepareBackFrame()
 {
   ASSERT(QOpenGLContext::currentContext() == m_ctx.get(), ());
-  if (m_width == 0 || m_height == 0)
+  if (m_size.isEmpty())
     return;
-  QSize const size(m_width, m_height);
-  if (!m_backFrame.m_buffer || m_backFrame.m_buffer->size() != size)
+  if (!m_backFrame || m_backFrame->size() != m_size)
   {
-    m_backFrame.m_buffer = std::make_unique<QOpenGLFramebufferObject>(size, QOpenGLFramebufferObject::Depth);
-    CHECK(m_backFrame.m_buffer->isValid(), (m_width, m_height));
+    m_backFrame = std::make_unique<QOpenGLFramebufferObject>(m_size, QOpenGLFramebufferObject::Depth);
+    CHECK(m_backFrame->isValid(), (m_size.width(), m_size.height()));
   }
-  m_backFrame.m_rect = m_frameRect;
 }
 
-bool QtRenderOGLContext::AcquireFrame()
+GLuint QtRenderOGLContext::AcquireFrameTexture()
 {
   if (!m_isContextAvailable)
-    return false;
+    return 0;
 
   ASSERT(QOpenGLContext::currentContext(), ());
   ASSERT(QOpenGLContext::currentContext() != m_ctx.get(), ());
   ASSERT(QOpenGLContext::areSharing(QOpenGLContext::currentContext(), m_ctx.get()), ());
 
   std::unique_lock lock(m_frameMutex);
-  if (!m_frameUpdated)
-    return m_acquiredFrame.m_buffer != nullptr;
-
-  // Finish the consumer's reads before returning its texture to the producer.
-  if (m_acquiredFrame.m_buffer)
+  if (m_frameUpdated)
   {
-    // The consumer keeps ownership while the producer can publish a newer front frame.
-    lock.unlock();
-    GLFunctions::glFinish();
-    lock.lock();
+    if (m_acquiredFrame)
+    {
+      // Keep ownership until sampling finishes while allowing the producer to publish a newer frame.
+      lock.unlock();
+      GLFunctions::glFinish();
+      lock.lock();
+    }
+    std::swap(m_acquiredFrame, m_frontFrame);
+    m_frameUpdated = false;
   }
-  std::swap(m_acquiredFrame, m_frontFrame);
-  m_frameUpdated = false;
-
-  return true;
-}
-
-QRectF const & QtRenderOGLContext::GetTexRect() const
-{
-  return m_acquiredFrame.m_rect;
-}
-
-GLuint QtRenderOGLContext::GetTextureHandle() const
-{
-  if (!m_acquiredFrame.m_buffer)
-    return 0;
-
-  return m_acquiredFrame.m_buffer->texture();
+  return m_acquiredFrame ? m_acquiredFrame->texture() : 0;
 }
 
 QtUploadOGLContext::QtUploadOGLContext(QOpenGLContext * rootContext, QOffscreenSurface * surface)

@@ -421,8 +421,6 @@
     <string name="select_cuisine">Selecione a culinária</string>
     <!-- login text field -->
     <string name="email_or_username">Email ou nome de utilizador</string>
-    <string name="editor_add_phone">Adicionar telefone</string>
-    <string name="level">Andar</string>
     <!-- Building level -->
     <string name="level_value_generic">Nível: %s</string>
     <string name="downloader_delete_map_dialog">Todas as alterações ao mapa serão eliminadas juntamente com o mapa.</string>
@@ -573,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Este nome já está a ser utilizado</string>
     <string name="bookmarks_error_message_list_name_already_taken">Por favor escolha outro nome</string>
     <string name="please_wait">Por favor aguarde…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Número de telefone</string>
     <string name="profile">Perfil no OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -661,6 +660,10 @@
     <string name="avoid_unpaved">Evitar não-pavimentadas</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Evitar ferribotes</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Evitar trilhos difíceis</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Evitar escadas</string>
     <string name="avoid_motorways">Evitar autoestradas</string>
     <string name="unable_to_calc_alert_title">Não foi possível calcular a rota</string>
     <string name="unable_to_calc_alert_subtitle">Infelizmente não foi possível criar o percurso com as opções selecionadas. Altere as opções e tente novamente.</string>
@@ -707,6 +710,8 @@
     <string name="moreyear_ago_sorttype">Mais de um ano atrás</string>
     <string name="near_me_sorttype">Perto de mim</string>
     <string name="others_sorttype">Outros</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Falha no planeamento da rota</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Fechado agora</string>
     <string name="opens_tomorrow_at">Abre amanhã às %s</string>
@@ -740,9 +745,9 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Desmarcar tudo</string>
     <string name="select_list">Selecionar lista</string>
-    <string name="button_layer_isolines">Terreno</string>
-    <string name="isolines_activation_error_dialog">Para ativar e usar a camada Terreno, por favor atualize ou descarregue o mapa da área</string>
-    <string name="isolines_location_error_dialog">A camada Terreno ainda não está disponível nesta área</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">Terreno 3D</string>
+    <string name="isolines_location_error_dialog">Atualize esta região para ver as curvas de nível</string>
     <string name="elevation_profile_ascent">Subida</string>
     <string name="elevation_profile_descent">Descida</string>
     <string name="elevation_profile_min_elevation">Elevação mín.</string>
@@ -771,7 +776,7 @@
     <!-- OpenStreetMap text on splash screen -->
     <string name="splash_subtitle">Dados cartográficos do OpenStreetMap</string>
     <!-- Telegram group url for the "?" About page -->
-    <string name="telegram_url">https://t.me/OrganicMapsApp</string>
+    <string name="telegram_url">https://t.me/OrganicMapsPT</string>
     <!-- Instagram account url for the "?" About page -->
     <string name="instagram_url">https://www.instagram.com/organicmaps.app</string>
     <!-- A link to the TTS FAQ -->
@@ -846,6 +851,10 @@
     <string name="outdoor_seating">Assentos ao ar livre</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Para uma navegação mais precisa, recomendamos que desactive o modo de poupança de energia nas definições da bateria do telemóvel.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">A gravação do trajeto pode ser interrompida</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Para evitar que a gravação de trajetos seja interrompida quando o ecrã estiver desligado, exclua o Organic Maps da otimização da bateria. Nos dispositivos Samsung, adicione-o à lista «Aplicações que nunca entram em modo de suspensão».</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Gravar trajeto</string>
     <!-- Prompt for stopping a track recording. -->
@@ -927,6 +936,8 @@
     <string name="change_stop_along_route">Alterar paragem</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Número máximo de paragens atingido</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Não foi possível guardar a rota como trajeto</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Mova e amplie o mapa para posicionar a cruz</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -950,4 +961,22 @@
     <string name="transit_type_train">Comboio</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Elétrico</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Introduza um número de andar válido</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Andar (o rés-do-chão é 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navegar</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Ponto selecionado</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Início do troço</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Fim do troço</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Início do trajeto</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fim do trajeto</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Não resta trajeto neste sentido. Selecione outro ponto.</string>
 </resources>
